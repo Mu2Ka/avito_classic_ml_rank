@@ -1,0 +1,11 @@
+numpy==2.5.4
+pandas==3.1.0
+catboost==1.2.10
+scikit-learn==1.9.1
+torch==2.11.0
+sentence-transformers==6.3.0
+transformers==5.23.0
+matplotlib==3.11.2
+mlflow-skinny==3.18.1
+python-dotenv==1.2.4
+optuna==5.1.0

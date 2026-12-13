@@ -15,6 +15,7 @@ INDEX_DTYPES = {"B": "u1", "H": "<u2", "I": "<u4"}
 
 
 def index_format(largest_search):
+    """Выбирает размер целого числа для позиции в самой длинной выдаче."""
     if largest_search <= 256:
         return "B"
     if largest_search <= 65536:
@@ -23,11 +24,13 @@ def index_format(largest_search):
 
 
 def encode_submission(test_id, indices):
+    """Сжимает позиции объявлений и формирует текст для Stepik."""
     encoded = base64.b64encode(zlib.compress(indices, level=9)).decode("ascii")
     return f"{HEADER}\n{test_id}\n{encoded}\n"
 
 
 def test_fingerprint(candidates):
+    """Вычисляет SHA-256 по упорядоченным парам search_id и item_id."""
     digest = hashlib.sha256()
     for search_id, item_id in candidates[CANDIDATE_KEY].itertuples(index=False, name=None):
         digest.update(f"{len(search_id)}:{search_id}{len(item_id)}:{item_id}".encode("utf-8"))
@@ -35,6 +38,7 @@ def test_fingerprint(candidates):
 
 
 def pack_submission(candidates):
+    """Упаковывает позиции первых десяти объявлений каждой выдачи для Stepik."""
     candidates = candidates.sort_values(CANDIDATE_KEY)
     searches = candidates.groupby("search_id", sort=False)
     group_sizes = searches.size().to_numpy()
@@ -49,6 +53,7 @@ def pack_submission(candidates):
 
 
 def align_predictions(test_keys, predictions):
+    """Проверяет ключи и скоры, затем восстанавливает заданный порядок строк."""
     if list(predictions.columns).count("score") != 1 or set(predictions.columns) != {*CANDIDATE_KEY, "score"} or len(predictions.columns) != 3:
         raise ValueError("Ожидаются ровно три колонки: search_id,item_id,score")
     for frame in (test_keys, predictions):
@@ -69,6 +74,7 @@ def align_predictions(test_keys, predictions):
 
 
 def main():
+    """Читает CSV с прогнозами и записывает упакованный ответ для Stepik."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("submission", type=Path)
     parser.add_argument("--candidates", required=True, type=Path)

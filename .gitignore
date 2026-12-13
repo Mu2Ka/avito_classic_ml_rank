@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+mlruns/
+mlflow.db
+__pycache__/
+.cache/
+catboost_info/
+data/*.csv*
+submission*.csv
+submission*.txt
+artifacts/
+*.db
+*.db-*
