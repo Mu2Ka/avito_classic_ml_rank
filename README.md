@@ -2,13 +2,19 @@
 
 ![Архитектура модели. YetiRank отбирает топ-30, CatBoost учитывает скор Cross-Encoder, Transformer корректирует скор CatBoost перед выбором топ-10.](docs/architecture.webp)
 
+## Какие идеи я использовал
+
+- В [статье Авито о ранжировании рекомендаций](https://habr.com/ru/companies/avito/articles/1090584/) подсмотрел идею объединить CatBoost и нейросеть. Обучил Transformer предсказывать ошибку CatBoost. К скору регрессора прибавляю 5% предсказанной поправки.
+- Из [SetRank](https://arxiv.org/abs/1912.05891) взял идею совместной оценки кандидатов. Подаю в Transformer весь топ-30 от YetiRank. Благодаря self-attention скор каждого объявления зависит от того, какие ещё объявления попали в топ-30.
+- При выборе функций потерь ориентировался на [allRank от Allegro](https://github.com/allegro/allRank). В [экспериментах](docs/EXPERIMENTS.md) сравнил RankNet, LambdaRank, ListNet и ListMLE. В итоге остановился на MSE для поправки к скору CatBoost.
+
 **NDCG@10 на Stepik — 0.29875778** (L2 №37 + Transformer №26).
 
 ## Как запустить
 
-В `data/` кладём `train.csv.gz`, `test.csv.gz` и `sample_submission.csv`.
+В `data/` должны лежать `train.csv.gz`, `test.csv.gz` и `sample_submission.csv`.
 
-Используем Python 3.12. Из корня репозитория запускаем
+Использую Python 3.12. Все команды запускаю из корня репозитория.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -30,14 +36,14 @@ python train.py
 
 По умолчанию MLflow сохраняет параметры и метрики локально в `mlflow.db`. Аккаунт DagsHub не нужен.
 
-Чтобы писать в DagsHub, нужны права на запись в проект. Один раз устанавливаем клиент и авторизуемся.
+Для DagsHub нужны права на запись в проект. Перед первым запуском нужно установить клиент и авторизоваться.
 
 ```bash
 python -m pip install dagshub==0.7.3
 dagshub login
 ```
 
-Для удалённого запуска добавляем `--dagshub` к команде, например `python train.py --dagshub` или `python optim.py --stage l2 --dagshub`. В Optuna локальный и удалённый подбор ведутся отдельно.
+Для записи метрик в DagsHub использую флаг `--dagshub`, например `python train.py --dagshub` или `python optim.py --stage l2 --dagshub`. В Optuna локальный и удалённый подбор ведутся отдельно.
 
 ## Обучение Transformer
 
